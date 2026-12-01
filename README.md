@@ -6,11 +6,13 @@
 
 **Where quantum theory meets practice.**
 
-A quantum computing tutor built as an LLM router in front of specialised
-LangGraph workflows, with a reliability layer around the model: durable exam
-answers, bounded LLM concurrency and a locked-down code sandbox. It's a prototype
-that hasn't been used by a real class yet, built by a student who designed and
-taught the course it's based on.
+A quantum computing tutor with five ways to learn (theory Q&A, Qiskit practice,
+guided lessons, a 13-week course and adaptive exams), built as an LLM router in
+front of specialised LangGraph workflows. Most of the engineering is the
+reliability layer around the model: exam answers that survive an LLM outage, a
+concurrency limit shared by every worker, retries only for failures worth
+retrying, model output validated before it can drive a grade, and a locked-down
+code sandbox.
 
 [![Python](https://img.shields.io/badge/Python_3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
@@ -22,13 +24,10 @@ taught the course it's based on.
 [**Architecture**](#-architecture) &nbsp;·&nbsp;
 [**Reliability**](#-reliability-engineering) &nbsp;·&nbsp;
 [**Workflows**](#-router-and-workflows) &nbsp;·&nbsp;
+[**Evaluation**](#-evaluation) &nbsp;·&nbsp;
 [**Research**](#-research-layer) &nbsp;·&nbsp;
 [**Setup**](#-local-setup) &nbsp;·&nbsp;
 [**Deploy**](DEPLOY.md)
-
----
-
-*"The people who are crazy enough to think they can change the world are the ones who do."*
 
 </div>
 
@@ -45,16 +44,20 @@ locked-down container and, if the run fails, feeds the traceback back to the mod
 once (a bounded execute-and-repair loop). The exam workflow grades an answer on
 three dimensions and writes the next question from your earlier answers.
 
-The control flow is deterministic code. The models classify, generate and grade;
-nothing calls tools, and no model decides what happens next or when to stop. By the
-usual definition, where an agent is an LLM choosing its own actions in a loop,
-these are **workflows, not agents**.
+The control flow is deterministic code, by design. The models classify, generate
+and grade; code decides what runs next and when to stop, and nothing calls tools.
+A system that grades students should be predictable and auditable: the same input
+takes the same path, and every step is one you can point to in the source. So
+these are **workflows, not agents**, where an agent is an LLM choosing its own
+actions in a loop.
 
 It's the platform I wish existed when I designed and taught the University of
-Debrecen's first Quantum Computing course, for 36 students. So I built it.
+Debrecen's first Quantum Computing course, for 36 students. So I built it. It is
+still a prototype: no real class has used it yet.
 
-The interesting part isn't the agents — it's what surrounds them. **A tutor that
-loses a student's exam answer when an API rate-limits is not a tutor.** Most of
+Keeping the control flow in code moves the engineering effort to what surrounds
+the models. **A tutor that loses a student's exam answer when an API rate-limits
+is not a tutor.** Most of
 the engineering below is about that: bounded concurrency, retries, durable
 answers, and a worker that catches up on whatever the LLM missed.
 
@@ -64,19 +67,15 @@ answers, and a worker that catches up on whatever the LLM missed.
 
 <div align="center">
 
-| | Mode | Description | Access |
-|---|---|---|---|
-| ⚛ | **Theory** | AI tutor prompted to pitch its answer to the level your question suggests, and to follow the conversation. Ask in plain English or Dirac notation. | ![Free](https://img.shields.io/badge/Free-34C759?style=flat-square) |
-| ⌨ | **Practice** | Monaco editor (VS Code engine). Write Qiskit, hit Run, see your circuit diagram appear as a live image. *Running code needs Docker, so it works locally only; the hosted deploy has execution switched off.* | ![Free](https://img.shields.io/badge/Free-34C759?style=flat-square) |
-| 🎯 | **Guided** | Step-by-step lessons with a check question per step. The next step unlocks when the AI marks your answer as a pass. | ![Free](https://img.shields.io/badge/Free-34C759?style=flat-square) |
-| 🎓 | **13-Week Course** | The curriculum I designed and taught to 36 students at Debrecen, as a week-by-week tree. *Questions the router labels as course-material lookups search that week's uploaded notes (see 03). With nothing uploaded, as on a fresh Railway deploy, it answers from general knowledge and says so.* | ![Premium](https://img.shields.io/badge/Premium-FF9500?style=flat-square) |
-| 📝 | **Exam Mode** | V1 fixed questions · V2 and V3 AI-generated from your earlier answers, with one or up to two follow-ups on a weak answer. Scored on accuracy, reasoning, clarity. Voice input. Full audit trail. | ![Research](https://img.shields.io/badge/Research-7C3AED?style=flat-square) |
+| | Mode | Description |
+|---|---|---|
+| ⚛ | **Theory** | AI tutor prompted to pitch its answer to the level your question suggests, and to follow the conversation. Ask in plain English or Dirac notation. |
+| ⌨ | **Practice** | Monaco editor (VS Code engine). Write Qiskit, hit Run, see your circuit diagram appear as a live image. *Running code needs Docker, so it works locally only; the hosted deploy has execution switched off.* |
+| 🎯 | **Guided** | Step-by-step lessons with a check question per step. The next step unlocks when the AI marks your answer as a pass. |
+| 🎓 | **13-Week Course** | The curriculum I designed and taught to 36 students at Debrecen, as a week-by-week tree. *Every question asked here searches that week's uploaded notes through the RAG workflow (see 03), with no router call. With nothing uploaded, as on a fresh Railway deploy, it answers from general knowledge and says so.* |
+| 📝 | **Exam Mode** | V1 fixed questions · V2 and V3 AI-generated from your earlier answers, with one or up to two follow-ups on a weak answer. Scored on accuracy, reasoning, clarity. Voice input. Full audit trail. |
 
 </div>
-
-<sub>The Free / Premium / Research tags are roadmap labels, not enforced tiers —
-there is no billing, no entitlement check and no user accounts yet. Every mode is
-open to anyone who loads the app.</sub>
 
 <br/>
 
@@ -467,7 +466,7 @@ generate → execute → (fail?) → increment_retry → generate → execute �
 </details>
 
 <details>
-<summary><b>03 · RAG</b> — 2–3 LLM calls · reached through the router's <code>rag</code> label</summary>
+<summary><b>03 · RAG</b> — 2–3 LLM calls · every Course-mode question, plus the router's <code>rag</code> label</summary>
 
 **What it does:** Retrieves chunks from ChromaDB filtered by week number, generates
 an answer grounded in course materials, then grades that answer's quality.
@@ -480,9 +479,9 @@ is uploaded it skips retrieval without loading the model and answers from genera
 knowledge, saying so. Smoke tests run a real Chroma with a fake embedding to
 check the week filter.
 
-> ⚠️ **Only when the router picks it.** Course mode still goes through the LLM
-> router; a question it labels `theory` is answered by Theory, not RAG. Like
-> Code, its stream is simulated. On Railway the Chroma directory is wiped on
+> ⚠️ Course mode always uses RAG with no router call. In the other chat modes
+> it runs only when the router labels a question `rag`. Like Code, its stream is
+> simulated. On Railway the Chroma directory is wiped on
 > every redeploy, so uploads need re-ingesting (or a volume) to stay searchable.
 </details>
 
@@ -535,10 +534,11 @@ which is one reason teacher review exists.
 </details>
 
 <details>
-<summary><b>07 · Router</b> (<code>orchestrator.py</code>) — 1 LLM call, or 0 in Practice mode</summary>
+<summary><b>07 · Router</b> (<code>orchestrator.py</code>) — 1 LLM call, or 0 in Practice and Course modes</summary>
 
 **What it does:** Picks the agent for each request. `practice` short-circuits
-deterministically to the Code agent with no LLM call. Every other mode goes through
+deterministically to the Code agent and `course` to the RAG agent, with no LLM
+call. Every other mode goes through
 `route()`, which asks the cheap router model (`LLM_ROUTER_MODEL`) to classify the
 message. The reply is validated as a Pydantic `RouteDecision`; an invalid one gets
 one corrective retry, then falls back to Theory.
@@ -552,6 +552,44 @@ plain `if`/`elif` through one table, `WORKFLOW_FOR_LABEL`, that both `/chat` and
 > label for "student code wants feedback"; it runs the Code workflow, which writes
 > code rather than reviewing the student's.
 </details>
+
+<br/>
+
+## 📏 Evaluation
+
+A small routing evaluation: 40 questions I wrote myself, not a benchmark.
+`backend/eval/eval_routing.py` sends each question in
+[`routing_golden.jsonl`](backend/eval/routing_golden.jsonl) through the real
+`route()`, maps the label with `WORKFLOW_FOR_LABEL` (so `review` counts as `code`),
+and compares it with the workflow a teacher would want. The set has 15 theory,
+15 code and 10 rag (course-material) questions. 8 of them are deliberately
+ambiguous, such as *"Explain why my CNOT circuit gives 50/50 results"*.
+
+> ⚠️ **The default model no longer answers.** On 2026-12-01 Groq returned
+> `404 model_not_found` for `llama-3.1-8b-instant`, the default for both
+> `LLM_MODEL` and `LLM_ROUTER_MODEL`, on all 40 questions. Groq now lists that
+> model as enterprise-only. The numbers below come from a rerun with
+> `LLM_ROUTER_MODEL=openai/gpt-oss-20b`, with the router prompt unchanged.
+
+| Metric | Result (`openai/gpt-oss-20b`, 2026-12-01) |
+|---|---|
+| Overall accuracy | **35 / 40 (87.5%)** |
+| Theory | 15 / 15 (100%) |
+| Code | 13 / 15 (86.7%) |
+| RAG | 7 / 10 (70%) |
+| Ambiguous subset | 3 / 8 |
+| Unambiguous questions | 32 / 32 |
+| Latency per `route()` call | p50 489 ms · p95 681 ms |
+| Cost, all 40 calls | $0.0043 (18,419 input + 3,183 output tokens at Groq list price) |
+
+All five misses were ambiguous questions, and the router sent all five to Theory,
+the prompt's "when in doubt" default. Three were course-material questions, such
+as *"Explain the Deutsch algorithm the way the professor did in the lecture"*.
+Since course mode now skips the router, those three would reach RAG from the
+course tree. The other two were questions about the student's own circuit output.
+Latency is measured around the whole `route()` call, so it includes the Redis
+concurrency-slot round trips as well as the model call. Full per-question results
+are in [`backend/eval/results/`](backend/eval/results/).
 
 <br/>
 
@@ -891,8 +929,8 @@ curl -X POST http://localhost:8000/api/upload \
 curl -H "X-Teacher-Password: $TEACHER_PASSWORD" http://localhost:8000/api/upload/status
 ```
 
-<sub>Uploads are embedded in a worker thread and read by the RAG workflow when the
-router labels a question `rag` (see 03).</sub>
+<sub>Uploads are embedded in a worker thread and read by the RAG workflow for every
+Course-mode question, and elsewhere when the router labels a question `rag` (see 03).</sub>
 
 <br/>
 
@@ -1058,10 +1096,9 @@ quantummind/
 |---|---|
 | 🎓 **Course designer** | Designed and taught Debrecen's first Intro to Quantum Computing course — 36 students |
 | ⚛ **Qiskit Fall Fest 2025** | Led the event, 120+ participants |
-| 👥 **GDG Debrecen** | Co-Lead, Google Developer Groups Debrecen |
+| 👥 **GDG on Campus Debrecen** | Lead, GDG on Campus Debrecen |
 | 🏛 **Student Union** | VP, International Students' Union |
-| 🔬 **BSc thesis** | JEPA-RobustViT — Joint Embedding Predictive Architectures + Vision Transformers + Test-Time Adaptation |
-| 🌐 **GSoC 2026** | Proposal submitted: Kubeflow docs-agent |
+| 🔬 **BSc thesis** | Measuring the Effects of Entropy-Based Test-Time Adaptation on Frozen Vision Transformers Under Hospital-to-Hospital Histopathology Shift |
 
 **Research interests:** Agentic AI systems · AI in education · Quantum computing
 
