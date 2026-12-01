@@ -116,7 +116,7 @@ graph TB
     end
 
     DK["<b>🔒 Docker sandbox</b> — one container per run<br/>no network · read-only FS · non-root<br/>cap-drop ALL · mem/CPU/PID caps"]
-    GROQ["<b>☁ Groq</b> · llama-3.1-8b-instant"]
+    GROQ["<b>☁ Groq</b> · openai/gpt-oss-20b"]
 
     UI --> CDN
     CDN -->|"HTTPS · SSE"| CORS
@@ -539,7 +539,7 @@ which is one reason teacher review exists.
 **What it does:** Picks the agent for each request. `practice` short-circuits
 deterministically to the Code agent and `course` to the RAG agent, with no LLM
 call. Every other mode goes through
-`route()`, which asks the cheap router model (`LLM_ROUTER_MODEL`) to classify the
+`route()`, which asks the router model (`LLM_ROUTER_MODEL`) to classify the
 message. The reply is validated as a Pydantic `RouteDecision`; an invalid one gets
 one corrective retry, then falls back to Theory.
 
@@ -565,11 +565,10 @@ and compares it with the workflow a teacher would want. The set has 15 theory,
 15 code and 10 rag (course-material) questions. 8 of them are deliberately
 ambiguous, such as *"Explain why my CNOT circuit gives 50/50 results"*.
 
-> ⚠️ **The default model no longer answers.** On 2026-12-01 Groq returned
-> `404 model_not_found` for `llama-3.1-8b-instant`, the default for both
-> `LLM_MODEL` and `LLM_ROUTER_MODEL`, on all 40 questions. Groq now lists that
-> model as enterprise-only. The numbers below come from a rerun with
-> `LLM_ROUTER_MODEL=openai/gpt-oss-20b`, with the router prompt unchanged.
+> **Note:** Groq retired `llama-3.1-8b-instant` for my key (every call returned
+> `404 model_not_found` on 2026-12-01), so the default for `LLM_MODEL` and
+> `LLM_ROUTER_MODEL` moved to `openai/gpt-oss-20b`. The router prompt was not
+> changed.
 
 | Metric | Result (`openai/gpt-oss-20b`, 2026-12-01) |
 |---|---|
@@ -692,7 +691,7 @@ AI reasoning scores → measure precision and recall as a vague-answer detector.
 | Layer | Technology | Why |
 |-------|-----------|-----|
 | **AI framework** | LangGraph 0.2.55 | Stateful graphs with conditional edges and persistent memory |
-| **LLM** | Groq · llama-3.1-8b-instant | Free tier and fast; an 8B model's grading and JSON reliability is the main quality limit |
+| **LLM** | Groq · openai/gpt-oss-20b | Cheap and fast on Groq; a 20B model's grading reliability is the main quality limit |
 | **Provider seam** | One `ChatOpenAI` client → groq \| openai \| vllm | Dev and prod share one code path; only base URL + key differ |
 | **Resilience** | tenacity + a Redis Lua semaphore | Bounded global concurrency, backoff with jitter, fail-open |
 | **RAG** | ChromaDB 0.5.18 + all-MiniLM-L6-v2 | Local · free · no API key · per-week filter. Torch pinned CPU-only to keep the image small. Chroma telemetry off |
@@ -880,8 +879,8 @@ is unavailable and everything else works normally.
 
 ```env
 LLM_PROVIDER=groq                 # groq | openai | vllm
-LLM_MODEL=llama-3.1-8b-instant    # or llama-3.3-70b-versatile
-LLM_ROUTER_MODEL=llama-3.1-8b-instant
+LLM_MODEL=openai/gpt-oss-20b      # or openai/gpt-oss-120b
+LLM_ROUTER_MODEL=openai/gpt-oss-20b
 GROQ_API_KEY=gsk_...              # from console.groq.com (used when LLM_PROVIDER=groq)
 # LLM_API_KEY=                    # key for openai/vllm endpoints
 # LLM_BASE_URL=                   # OpenAI-compatible base URL; required for vllm
@@ -952,7 +951,7 @@ Stated plainly, so nobody has to dig it out of the code.
 ### Known bugs and gaps
 
 - **Prompt injection is mitigated, not solved.** Student text is delimited and
-  escaped and the rubric says it's data (see 06), but an 8B model can still be
+  escaped and the rubric says it's data (see 06), but a small model can still be
   persuaded. Teacher review is the backstop.
 - **Code and RAG streaming is simulated** (see 02): the finished answer is sent
   word by word.

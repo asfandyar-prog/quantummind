@@ -164,7 +164,7 @@ Railway variables in one pass, skipping the second redeploy.
 ```bash
 # 1. backend alive
 curl https://<backend>.up.railway.app/health
-# -> {"status":"ok","environment":"production","model":"llama-3.1-8b-instant"}
+# -> {"status":"ok","environment":"production","model":"openai/gpt-oss-20b"}
 
 # 2. CORS accepts your frontend
 curl -H "Origin: https://<project>.vercel.app" -i \
