@@ -58,7 +58,7 @@ QuantumMind is a quantum computing tutor: a React single-page app talking to a F
 backend. The backend has one LLM router that labels a chat message (theory, code, rag,
 review), plus five small LangGraph workflows: theory Q&A, Qiskit code generation,
 guided lessons, adaptive exams with rubric grading, and a RAG workflow over uploaded
-course notes (reached only when the router labels a question `rag`). Only the code workflow loops: it runs the generated code in a
+course notes (used for every Course-mode question, and elsewhere when the router labels a question `rag`). Only the code workflow loops: it runs the generated code in a
 locked-down Docker container and, if the run fails, gives the model one chance to fix
 it. All control flow is fixed in Python, and no model picks tools or decides when to
 stop, so these are **workflows, not agents**. The strongest engineering is in the
