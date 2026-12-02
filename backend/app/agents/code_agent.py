@@ -1,6 +1,6 @@
 # ── app/agents/code_agent.py ──────────────────────────────────
-# Performance: 1-2 LLM calls (1 if the code runs first time or the sandbox is off,
-# 2 if a code error triggers the one retry)
+# Performance: 1-2 LLM calls (1 if the code runs first time, the sandbox is off,
+# or the answer is prose with no code; 2 if a code error triggers the one retry)
 # Reliability:
 #   - Deprecated Qiskit syntax fixed deterministically after generation, before running
 #   - Structured prompt with explicit format contract
@@ -40,11 +40,19 @@ class CodeAgentState(TypedDict):
 CODE_SYSTEM = """You are QuantumMind's Code Agent — a Qiskit 1.x expert.
 
 <task>
-Generate complete, runnable Qiskit code with explanation.
+First decide what the student is asking for:
+- EXPLAIN: they want to explain, review or understand code (their editor code
+  or a snippet they pasted), or ask a question about it. Answer in clear prose:
+  use **bold** for key quantum terms, short lists where they help, and inline
+  `code` to point at specific lines. Do NOT include any code block and do NOT
+  use the EXPLANATION / CODE / EXPECTED OUTPUT labels.
+- WRITE: they ask you to write, fix, extend, change or run code. Generate
+  complete, runnable Qiskit code with an explanation, in the format below.
+If unsure, choose EXPLAIN when they only ask about existing code.
 </task>
 
 <format>
-Respond in EXACTLY this structure — no deviations:
+In WRITE mode, respond in EXACTLY this structure — no deviations:
 
 EXPLANATION:
 [2-3 sentences. Use **bold** for key quantum terms. Explain what the circuit achieves.]
@@ -140,7 +148,9 @@ async def execute_code(state: CodeAgentState) -> dict:
     decides whether the graph retries. Nothing runs inline here."""
     code = state.get("generated_code", "").strip()
     if not code:
-        return {"execution_error": "No code generated.", "execution_unavailable": False}
+        # A prose answer (EXPLAIN mode) has nothing to run; that's a normal finish.
+        # after_generate already skips this node then; this guards direct calls.
+        return {"execution_output": "", "execution_error": "", "execution_unavailable": False}
 
     result = await executor.run_code(code, draw=False)
     if result.success:
@@ -172,8 +182,17 @@ async def assemble(state: CodeAgentState) -> dict:
         parts.append(f"\n⚠️ Not run: {state['execution_error']} Please test it in your environment.")
     elif state.get("execution_error") and state.get("retry_count", 0) >= 1:
         parts.append("\n⚠️ Could not auto-validate. Please test in your environment.")
-    final = "\n".join(parts)
+    final = "\n".join(parts) or EMPTY_ANSWER
     return {"final_response": final, "messages": [AIMessage(content=final)]}
+
+
+EMPTY_ANSWER = "I couldn't produce an answer to that. Could you rephrase the question?"
+
+
+def after_generate(state: CodeAgentState) -> str:
+    """Run the code if the reply has any. A prose-only answer (explaining or
+    reviewing code) finishes without running anything or retrying."""
+    return "execute" if state.get("generated_code", "").strip() else "done"
 
 
 def should_retry(state: CodeAgentState) -> str:
@@ -191,7 +210,7 @@ def build_code_graph():
     g.add_node("increment_retry", increment_retry)
     g.add_node("assemble",        assemble)
     g.set_entry_point("generate")
-    g.add_edge("generate",        "execute_code")
+    g.add_conditional_edges("generate", after_generate, {"execute": "execute_code", "done": "assemble"})
     g.add_conditional_edges("execute_code", should_retry, {"retry": "increment_retry", "done": "assemble"})
     g.add_edge("increment_retry", "generate")
     g.add_edge("assemble",        END)
@@ -268,7 +287,6 @@ _FLAGS = re.IGNORECASE | re.MULTILINE
 _EXPLANATION_LABEL = re.compile(_label("EXPLANATION"), _FLAGS)
 _CODE_LABEL        = re.compile(_label("CODE"), _FLAGS)
 _EXPECTED_LABEL    = re.compile(_label(r"EXPECTED[ \t]+OUTPUT"), _FLAGS)
-_ANY_LABEL         = re.compile("|".join(p.pattern for p in (_EXPLANATION_LABEL, _CODE_LABEL, _EXPECTED_LABEL)), _FLAGS)
 # Where the explanation ends: the CODE: label, the EXPECTED OUTPUT: label, or
 # the first code fence, whichever comes first.
 _EXPLANATION_END   = re.compile(rf"{_CODE_LABEL.pattern}|{_EXPECTED_LABEL.pattern}|^[ \t]*```", _FLAGS)
@@ -276,7 +294,7 @@ _EXPLANATION_END   = re.compile(rf"{_CODE_LABEL.pattern}|{_EXPECTED_LABEL.patter
 
 def extract_code_block(text: str) -> str:
     """The first fenced code block. Without a fence: the CODE section (up to
-    EXPECTED OUTPUT), or failing that the whole reply, with labels removed."""
+    EXPECTED OUTPUT). Without either: "", meaning the reply is prose only."""
     match = re.search(r"```(?:python)?\n(.*?)```", text, re.DOTALL)
     if match:
         return match.group(1).strip()
@@ -285,7 +303,7 @@ def extract_code_block(text: str) -> str:
         rest = text[code.end():]
         end = _EXPECTED_LABEL.search(rest)
         return (rest[:end.start()] if end else rest).strip()
-    return _ANY_LABEL.sub("", text).strip()
+    return ""   # no code at all: a prose answer
 
 
 def extract_explanation(text: str) -> str:
