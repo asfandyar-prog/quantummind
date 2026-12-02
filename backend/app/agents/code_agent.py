@@ -234,16 +234,41 @@ def fix_deprecated(code: str) -> str:
         code = "from qiskit_aer import AerSimulator\n" + code
     return code
 
+# The section labels CODE_SYSTEM asks for, at the start of a line, colon
+# required, tolerating Markdown around them ("**CODE:**", "**Code**:", "## Code:").
+def _label(name: str) -> str:
+    return rf"^[ \t]*(?:#+[ \t]*)?(?:\*\*)?[ \t]*{name}[ \t]*(?:\*\*)?[ \t]*:(?:[ \t]*\*\*)?"
+
+_FLAGS = re.IGNORECASE | re.MULTILINE
+_EXPLANATION_LABEL = re.compile(_label("EXPLANATION"), _FLAGS)
+_CODE_LABEL        = re.compile(_label("CODE"), _FLAGS)
+_EXPECTED_LABEL    = re.compile(_label(r"EXPECTED[ \t]+OUTPUT"), _FLAGS)
+_ANY_LABEL         = re.compile("|".join(p.pattern for p in (_EXPLANATION_LABEL, _CODE_LABEL, _EXPECTED_LABEL)), _FLAGS)
+# Where the explanation ends: the CODE: label, the EXPECTED OUTPUT: label, or
+# the first code fence, whichever comes first.
+_EXPLANATION_END   = re.compile(rf"{_CODE_LABEL.pattern}|{_EXPECTED_LABEL.pattern}|^[ \t]*```", _FLAGS)
+
+
 def extract_code_block(text: str) -> str:
+    """The first fenced code block. Without a fence: the CODE section (up to
+    EXPECTED OUTPUT), or failing that the whole reply, with labels removed."""
     match = re.search(r"```(?:python)?\n(.*?)```", text, re.DOTALL)
-    return match.group(1).strip() if match else text.strip()
+    if match:
+        return match.group(1).strip()
+    code = _CODE_LABEL.search(text)
+    if code:
+        rest = text[code.end():]
+        end = _EXPECTED_LABEL.search(rest)
+        return (rest[:end.start()] if end else rest).strip()
+    return _ANY_LABEL.sub("", text).strip()
+
 
 def extract_explanation(text: str) -> str:
-    parts = text.split("```")
-    if parts:
-        before = re.sub(r"^EXPLANATION:\s*", "", parts[0], flags=re.IGNORECASE).strip()
-        return before
-    return ""
+    """The prose before the code, without the EXPLANATION: label. Stops at the
+    CODE: or EXPECTED OUTPUT: label or the first code fence."""
+    cut = _EXPLANATION_END.search(text)
+    before = text[:cut.start()] if cut else text
+    return _EXPLANATION_LABEL.sub("", before, count=1).strip()
 
 def clean_traceback(stderr: str) -> str:
     lines = stderr.split('\n')
