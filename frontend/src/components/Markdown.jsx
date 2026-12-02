@@ -1,10 +1,20 @@
 import { Children, cloneElement, isValidElement, useMemo } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import remarkMath from 'remark-math'
+import rehypeKatex from 'rehype-katex'
+import 'katex/dist/katex.min.css'
+import '@/styles/markdown.css'
+import { normalizeMathDelimiters } from '@/lib/mathDelimiters'
 
 // Renders model output as Markdown. Raw HTML in the text is NOT rendered:
 // react-markdown escapes it unless rehype-raw is added, and it never is here.
 // So an answer containing <img onerror=...> shows up as literal text.
+// Maths in $...$, $$...$$, \( \) or \[ \] is typeset with KaTeX (trust off by
+// default, so \href and friends can't add links or HTML).
+
+const REMARK = [remarkGfm, remarkMath]
+const REHYPE = [rehypeKatex]
 
 const MONO = 'SF Mono, ui-monospace, Menlo, Consolas, monospace'
 
@@ -87,9 +97,9 @@ export default function Markdown({ content, size = 'md', codeAction }) {
   if (!content) return null
   const gap = (SIZES[size] ?? SIZES.md).gap
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap, minWidth: 0 }}>
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={comps}>
-        {content}
+    <div className="qm-markdown" style={{ display: 'flex', flexDirection: 'column', gap, minWidth: 0 }}>
+      <ReactMarkdown remarkPlugins={REMARK} rehypePlugins={REHYPE} components={comps}>
+        {normalizeMathDelimiters(content)}
       </ReactMarkdown>
     </div>
   )

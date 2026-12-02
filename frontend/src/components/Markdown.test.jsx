@@ -34,6 +34,30 @@ describe('Markdown', () => {
     expect(html).toMatch(/<pre style="[^"]*overflow-x:auto[^"]*"><code class="language-python"[^>]*>qc\.cx\(0, 1\)/)
   })
 
+  it('typesets $...$, $$...$$, \\( \\) and \\[ \\] with KaTeX', () => {
+    for (const md of ['amp $\\alpha$', 'amp \\(\\alpha\\)', 'eq\n\n$$\n\\alpha\n$$', 'eq\n\\[\\alpha\\]']) {
+      const html = render(md)
+      expect(html, md).toContain('class="katex"')
+      expect(html, md).toContain('α')                       // rendered, not the raw command
+      expect(html, md).not.toMatch(/\\\(|\\\[|\$/)          // no delimiters left as text
+    }
+    expect(render('eq\n\\[\\alpha\\]')).toContain('katex-display')
+  })
+
+  it('leaves LaTeX inside code untouched', () => {
+    const html = render('`\\(x\\)`\n\n```python\nprint("$x$")\n```')
+    expect(html).not.toContain('class="katex"')
+    expect(html).toContain('\\(x\\)')
+    expect(html).toContain('print(&quot;$x$&quot;)')
+  })
+
+  it('does not let KaTeX add links or HTML', () => {
+    const html = render('$\\href{javascript:alert(1)}{x}$ and $\\htmlId{a}{y}$')
+      // KaTeX keeps the source as escaped text in a MathML <annotation>; ignore that.
+      .replace(/<annotation[\s\S]*?<\/annotation>/g, '')
+    expect(html).not.toMatch(/<a\b|javascript:|id="a"/)
+  })
+
   it('calls codeAction with each fenced block and shows what it returns', () => {
     const seen = []
     const action = ({ text, lang }) => {
