@@ -1,0 +1,36 @@
+// Model output is untrusted: HTML in it must render as text, never as markup.
+// Rendered to a static string (no DOM needed); the escaped text proves React
+// treated it as a text node.
+import { describe, expect, it } from 'vitest'
+import { renderToStaticMarkup } from 'react-dom/server'
+import Markdown from './Markdown'
+
+const render = (content, size) => renderToStaticMarkup(<Markdown content={content} size={size} />)
+
+describe('Markdown', () => {
+  it('renders an <img onerror> payload as text, not an element', () => {
+    const html = render('Here is a picture: <img src=x onerror=alert(1)>')
+    expect(html).not.toMatch(/<img/i)
+    expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;')
+  })
+
+  it('keeps a block-level HTML payload as text too', () => {
+    const html = render('<img src=x onerror=alert(1)>\n\n<script>alert(1)</script>')
+    expect(html).not.toMatch(/<img|<script/i)
+    expect(html).toContain('&lt;script&gt;')
+  })
+
+  it('does not let a javascript: link through', () => {
+    const html = render('[click](javascript:alert(1))')
+    expect(html).not.toMatch(/javascript:/i)
+  })
+
+  it('renders the Markdown the tutor uses', () => {
+    const html = render('**Bell state** and *phase*, with `qc.h(0)`:\n\n- one\n- two\n\n```python\nqc.cx(0, 1)\n```', 'sm')
+    expect(html).toContain('<strong')
+    expect(html).toContain('<em')
+    expect(html).toMatch(/<code style="[^"]*background[^"]*">qc\.h\(0\)<\/code>/)
+    expect(html).toMatch(/<ul[^>]*>\s*<li/)
+    expect(html).toMatch(/<pre style="[^"]*overflow-x:auto[^"]*"><code class="language-python"[^>]*>qc\.cx\(0, 1\)/)
+  })
+})
