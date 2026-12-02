@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { API_BASE as BACKEND } from '@/lib/api'
+import Markdown from '@/components/Markdown'
 
 const FONT    = '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
 
@@ -109,12 +110,16 @@ export default function PracticeAssistant() {
                 {msg.role === 'ai' ? 'AI' : 'You'}
               </span>
               <div style={{
-                maxWidth: '92%', padding: '10px 13px', fontSize: '13px', lineHeight: '1.65', fontFamily: FONT,
+                maxWidth: '92%', minWidth: 0, padding: '10px 13px', fontSize: '13px', lineHeight: '1.65', fontFamily: FONT,
                 color: msg.role === 'ai' ? '#1C1C1E' : '#FFFFFF',
                 background: msg.role === 'ai' ? '#F2F2F7' : 'linear-gradient(135deg, #007AFF, #1A8FFF)',
                 borderRadius: msg.role === 'ai' ? '3px 14px 14px 14px' : '14px 3px 14px 14px',
               }}>
-                {msg.content || <motion.span animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 1.2, repeat: Infinity }}>●●●</motion.span>}
+                {!msg.content
+                  ? <motion.span animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 1.2, repeat: Infinity }}>●●●</motion.span>
+                  : msg.role === 'ai'
+                    ? <Markdown content={msg.content} size="sm" />
+                    : <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{msg.content}</div>}
               </div>
             </motion.div>
           ))}

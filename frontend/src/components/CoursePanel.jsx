@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { CURRICULUM, getTopicById } from '@/data/curriculum'
 import { API_BASE as BACKEND } from '@/lib/api'
 import { recentHistory } from '@/lib/chat'
+import Markdown from '@/components/Markdown'
 
 const FONT    = '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
 const MONO    = 'SF Mono, ui-monospace, Menlo, Consolas, monospace'
@@ -169,13 +170,17 @@ export default function CoursePanel({ activeTopicId, activeWeek, onMarkComplete,
                     {msg.role === 'ai' ? 'Course AI' : 'You'}
                   </span>
                   <div style={{
-                    maxWidth:'78%', padding:'14px 18px', fontSize:'15px', lineHeight:'1.7', fontFamily:FONT,
+                    maxWidth:'78%', minWidth:0, padding:'14px 18px', fontSize:'15px', lineHeight:'1.7', fontFamily:FONT,
                     color: msg.role === 'ai' ? '#1C1C1E' : '#fff',
                     background: msg.role === 'ai' ? '#F2F2F7' : 'linear-gradient(135deg, #34C759, #30D158)',
                     borderRadius: msg.role === 'ai' ? '4px 18px 18px 18px' : '18px 4px 18px 18px',
                     boxShadow: msg.role === 'ai' ? '0 1px 4px rgba(0,0,0,0.06)' : '0 3px 12px rgba(52,199,89,0.25)',
                   }}>
-                    {msg.content || <motion.span animate={{ opacity:[0.4,1,0.4] }} transition={{ duration:1.2, repeat:Infinity }}>●●●</motion.span>}
+                    {!msg.content
+                      ? <motion.span animate={{ opacity:[0.4,1,0.4] }} transition={{ duration:1.2, repeat:Infinity }}>●●●</motion.span>
+                      : msg.role === 'ai'
+                        ? <Markdown content={msg.content} />
+                        : <div style={{ whiteSpace:'pre-wrap', overflowWrap:'anywhere' }}>{msg.content}</div>}
                   </div>
                 </div>
               ))}

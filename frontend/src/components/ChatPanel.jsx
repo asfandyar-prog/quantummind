@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import useAppState from '@/hooks/useAppState'
 import { API_BASE as BACKEND_URL } from '@/lib/api'
 import { recentHistory } from '@/lib/chat'
+import Markdown from '@/components/Markdown'
 
 const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
 const MONO = 'SF Mono, ui-monospace, Menlo, Consolas, monospace'
@@ -207,7 +208,7 @@ function EmptyState({ mode, onSuggest }) {
   )
 }
 
-// Renders text with **bold** and *italic* and proper line breaks
+// A message body: the typing indicator while waiting, then the text.
 function MessageContent({ content, isAI, progress }) {
   if (!content) {
     return (
@@ -229,22 +230,9 @@ function MessageContent({ content, isAI, progress }) {
     )
   }
 
-  const lines = content.split('\n')
-  return (
-    <div style={{ display:'flex', flexDirection:'column', gap:'4px' }}>
-      {lines.map((line, i) => {
-        if (!line.trim()) return <br key={i} />
-        // Bold: **text**
-        // Italic: *text*
-        // Inline code: `text`
-        const html = line
-          .replace(/\*\*(.+?)\*\*/g, '<strong style="font-weight:600">$1</strong>')
-          .replace(/\*(.+?)\*/g, '<em style="font-style:italic;opacity:0.85">$1</em>')
-          .replace(/`(.+?)`/g, `<code style="font-family:${MONO};font-size:13px;background:rgba(0,0,0,0.07);padding:1px 5px;border-radius:4px">$1</code>`)
-        return <span key={i} dangerouslySetInnerHTML={{ __html: html }} />
-      })}
-    </div>
-  )
+  // The student's own text stays plain; model text is rendered as Markdown.
+  if (!isAI) return <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{content}</div>
+  return <Markdown content={content} />
 }
 
 function Message({ msg }) {
