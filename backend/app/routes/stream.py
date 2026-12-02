@@ -48,7 +48,7 @@ async def stream_response(request: StreamRequest):
                 "theory":   "Thinking about your question…",
                 "practice": "Analyzing your code…",
                 "guided":   "Preparing your lesson…",
-                "course":   "Thinking about your question…",  # the router decides whether to search
+                "course":   "Searching the course notes…",
             }
             progress_msg = mode_labels.get(request.mode, "Processing…")
             yield sse_event({"type": "progress", "content": progress_msg})

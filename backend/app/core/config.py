@@ -38,8 +38,8 @@ class Settings(BaseSettings):
     # One client (ChatOpenAI) serves all providers; the provider only
     # selects a base URL + how the API key is resolved. See app/core/llm.py.
     llm_provider: str = "groq"                       # groq | openai | vllm
-    llm_model: str = "llama-3.1-8b-instant"          # single source of truth for the model
-    llm_router_model: str = "llama-3.1-8b-instant"   # cheap model pinned for routing
+    llm_model: str = "openai/gpt-oss-20b"            # single source of truth for the model
+    llm_router_model: str = "openai/gpt-oss-20b"     # model pinned for routing
     llm_base_url: Optional[str] = None               # overrides per-provider default; required for vllm
     llm_api_key: Optional[str] = None                # key for openai/vllm; groq falls back to groq_api_key
 

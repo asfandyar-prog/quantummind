@@ -1,0 +1,40 @@
+{"id": 1, "question": "What is superposition, in simple terms?", "label": "theory", "ambiguous": false}
+{"id": 2, "question": "Why can't we just copy a qubit? What does the no-cloning theorem actually say?", "label": "theory", "ambiguous": false}
+{"id": 3, "question": "How is entanglement different from two coins that were just prepared the same way?", "label": "theory", "ambiguous": false}
+{"id": 4, "question": "what does the Hadamard gate do to |0> and |1>", "label": "theory", "ambiguous": false}
+{"id": 5, "question": "Can you explain the Bloch sphere? I don't get why |0> and |1> are opposite poles", "label": "theory", "ambiguous": false}
+{"id": 6, "question": "Why does measuring a qubit destroy the superposition?", "label": "theory", "ambiguous": false}
+{"id": 7, "question": "What's the difference between a pure state and a mixed state?", "label": "theory", "ambiguous": false}
+{"id": 8, "question": "How does Grover's algorithm get a quadratic speedup?", "label": "theory", "ambiguous": false}
+{"id": 9, "question": "Is Shor's algorithm a real threat to RSA right now?", "label": "theory", "ambiguous": false}
+{"id": 10, "question": "what is phase kickback", "label": "theory", "ambiguous": false}
+{"id": 11, "question": "Why do quantum gates have to be unitary?", "label": "theory", "ambiguous": false}
+{"id": 12, "question": "What does decoherence mean and why is it a problem for real hardware?", "label": "theory", "ambiguous": false}
+{"id": 13, "question": "Explain why my CNOT circuit gives 50/50 results when I measure the target qubit", "label": "theory", "ambiguous": true, "note": "Mentions a circuit, but the student is asking why the physics produces 50/50 (entanglement), not for code."}
+{"id": 14, "question": "Why does H then CNOT make a Bell state? Walk me through the math", "label": "theory", "ambiguous": true, "note": "Names gates a student would type in Qiskit, but asks for the derivation."}
+{"id": 15, "question": "In Qiskit terms, what is a statevector actually representing?", "label": "theory", "ambiguous": true, "note": "Mentions Qiskit but is a conceptual question about what a statevector is."}
+{"id": 16, "question": "How do I create a Bell state in Qiskit?", "label": "code", "ambiguous": false}
+{"id": 17, "question": "Write a Qiskit circuit that puts 3 qubits into a GHZ state", "label": "code", "ambiguous": false}
+{"id": 18, "question": "qc.measure(0) is throwing an error, what am I doing wrong?", "label": "code", "ambiguous": false}
+{"id": 19, "question": "How do I run my circuit on the Aer simulator and get the counts?", "label": "code", "ambiguous": false}
+{"id": 20, "question": "Can you show me Deutsch-Jozsa implemented in Qiskit for a balanced oracle?", "label": "code", "ambiguous": false}
+{"id": 21, "question": "Here's my code:\nqc = QuantumCircuit(2)\nqc.h(0)\nqc.cx(0,1)\nqc.measure_all()\nIs this right for a Bell pair?", "label": "code", "ambiguous": false}
+{"id": 22, "question": "how do I draw my circuit as a picture", "label": "code", "ambiguous": false}
+{"id": 23, "question": "My Grover implementation always returns the wrong state, can you check my oracle? qc.cz(0,1); qc.h([0,1])", "label": "code", "ambiguous": false}
+{"id": 24, "question": "Why do I get 'AttributeError: execute' when I run my old Qiskit tutorial code?", "label": "code", "ambiguous": false}
+{"id": 25, "question": "Write code for the quantum teleportation protocol", "label": "code", "ambiguous": false}
+{"id": 26, "question": "How do I add a rotation gate RY with angle pi/4 to qubit 1?", "label": "code", "ambiguous": false}
+{"id": 27, "question": "Plot a histogram of my measurement results", "label": "code", "ambiguous": false}
+{"id": 28, "question": "Show me how a Hadamard on |0> looks in a statevector simulation", "label": "code", "ambiguous": true, "note": "Theory-sounding topic, but 'show me' + 'statevector simulation' asks to run it."}
+{"id": 29, "question": "I measured my Bell circuit and got 00 and 11 but also a few 01s. Is my circuit wrong?", "label": "code", "ambiguous": true, "note": "Reads like physics, but it's about the student's own circuit output; the code workflow can run it."}
+{"id": 30, "question": "What's the difference between qc.cx and qc.cnot?", "label": "code", "ambiguous": false}
+{"id": 31, "question": "What did we cover in week 3?", "label": "rag", "ambiguous": false}
+{"id": 32, "question": "In the week 5 lecture notes, how was the phase estimation circuit drawn?", "label": "rag", "ambiguous": false}
+{"id": 33, "question": "Which exercises were in the week 7 lab notebook?", "label": "rag", "ambiguous": false}
+{"id": 34, "question": "The slides from the Grover lecture used a specific oracle example, what was it?", "label": "rag", "ambiguous": false}
+{"id": 35, "question": "According to our course notes, what's the definition of a qubit we're supposed to use in the exam?", "label": "rag", "ambiguous": false}
+{"id": 36, "question": "In the lab notebook for week 4, what were we asked to measure?", "label": "rag", "ambiguous": false}
+{"id": 37, "question": "Where in the course material is the Bernstein-Vazirani algorithm explained?", "label": "rag", "ambiguous": false}
+{"id": 38, "question": "Can you summarise this week's lecture on entanglement?", "label": "rag", "ambiguous": true, "note": "Topic is theory, but 'this week's lecture' asks what the course material said."}
+{"id": 39, "question": "The week 6 notebook has a teleportation circuit that I don't understand, can you explain it?", "label": "rag", "ambiguous": true, "note": "Mentions a circuit, but the student needs the specific notebook content first."}
+{"id": 40, "question": "Explain the Deutsch algorithm the way the professor did in the lecture", "label": "rag", "ambiguous": true, "note": "A concept question, but explicitly anchored to how the course presented it."}

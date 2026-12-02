@@ -53,6 +53,13 @@ def test_practice_mode_always_uses_code(monkeypatch):
     assert asyncio.run(_streamed("practice")) == "code"
 
 
+def test_course_mode_always_uses_rag(monkeypatch):
+    # The router would say "theory"; course mode must not ask it.
+    _setup(monkeypatch, "theory")
+    assert asyncio.run(orchestrator.run_agent("msg", mode="course", week=5)) == "rag-week-5"
+    assert asyncio.run(_streamed("course", week=5)) == "rag-week-5"
+
+
 def test_week_reaches_the_rag_workflow_on_both_paths(monkeypatch):
     _setup(monkeypatch, "rag")
     assert asyncio.run(orchestrator.run_agent("msg", mode="course", week=3)) == "rag-week-3"

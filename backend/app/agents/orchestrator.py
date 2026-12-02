@@ -60,12 +60,18 @@ WORKFLOW_FOR_LABEL = {
 async def pick_workflow(user_message: str, mode: str) -> str:
     """Which workflow handles this message: "theory", "code" or "rag".
 
-    Practice mode always goes to Code with no LLM call; otherwise the router
-    labels the message and WORKFLOW_FOR_LABEL maps the label.
+    Practice mode always goes to Code and course mode always goes to RAG, with
+    no LLM call; otherwise the router labels the message and WORKFLOW_FOR_LABEL
+    maps the label.
     """
     if mode == "practice":
         logger.info("Practice mode — forcing route to 'code'")
         return "code"
+    if mode == "course":
+        # A question asked from inside the course tree is about that week's
+        # material: search the notes rather than trust the router to guess it.
+        logger.info("Course mode — forcing route to 'rag'")
+        return "rag"
     label = await route(user_message)
     workflow = WORKFLOW_FOR_LABEL.get(label, DEFAULT_AGENT)
     if workflow != label:
