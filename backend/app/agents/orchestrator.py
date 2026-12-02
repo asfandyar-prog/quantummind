@@ -101,17 +101,19 @@ async def stream_agent(
     mode: str = "guided",
     thread_id: str = "default",
     week: int = 0,
+    editor_code: str = "",
 ):
     """Route the message, then stream the chosen workflow's answer.
 
     Routing itself is not streamed: the workflow is picked first, then its
     answer streams. Theory streams real tokens; the Code and RAG streams are
     simulated (the finished answer is sent word by word). `week` filters RAG
-    retrieval to that course week; 0 searches every week.
+    retrieval to that course week; 0 searches every week. `editor_code` is the
+    Practice editor's contents, given to the Code workflow only.
     """
     workflow = await pick_workflow(user_message, mode)
     if workflow == "code":
-        async for token in stream_code_agent(user_message, chat_history or [], thread_id):
+        async for token in stream_code_agent(user_message, chat_history or [], thread_id, editor_code):
             yield token
     elif workflow == "rag":
         async for token in stream_rag_agent(user_message, chat_history or [], thread_id, week):

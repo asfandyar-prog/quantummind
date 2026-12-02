@@ -1,9 +1,9 @@
 import { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { API_BASE as BACKEND } from '@/lib/api'
+import Markdown from '@/components/Markdown'
 
 const FONT    = '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
-const MONO    = 'SF Mono, ui-monospace, Menlo, Consolas, monospace'
 
 const SUGGESTED_TOPICS = [
   'Quantum Superposition',
@@ -15,68 +15,6 @@ const SUGGESTED_TOPICS = [
   'Deutsch-Jozsa Algorithm',
   'Quantum Interference',
 ]
-
-// ── Render markdown-style text with code blocks ─────────────
-function RichText({ content }) {
-  if (!content) return null
-
-  // Split into segments — code blocks vs normal text
-  const segments = []
-  const lines = content.split('\n')
-  let inCode = false
-  let codeLines = []
-  let textLines = []
-
-  for (const line of lines) {
-    if (line.startsWith('```')) {
-      if (!inCode) {
-        if (textLines.length) { segments.push({ type: 'text', content: textLines.join('\n') }); textLines = [] }
-        inCode = true
-        codeLines = []
-      } else {
-        segments.push({ type: 'code', content: codeLines.join('\n') })
-        codeLines = []
-        inCode = false
-      }
-    } else if (inCode) {
-      codeLines.push(line)
-    } else {
-      textLines.push(line)
-    }
-  }
-  if (textLines.length) segments.push({ type: 'text', content: textLines.join('\n') })
-
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-      {segments.map((seg, i) => {
-        if (seg.type === 'code') {
-          return (
-            <pre key={i} style={{
-              background: '#1A1A2E', color: '#CDD6F4',
-              fontFamily: MONO, fontSize: '13px', lineHeight: '1.75',
-              padding: '16px 20px', borderRadius: '12px',
-              overflowX: 'auto', margin: 0,
-              boxShadow: '0 3px 12px rgba(0,0,0,0.14)',
-            }}>
-              {seg.content}
-            </pre>
-          )
-        }
-        return (
-          <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            {seg.content.split('\n').map((line, j) => {
-              if (!line.trim()) return <br key={j} />
-              const html = line
-                .replace(/\*\*(.+?)\*\*/g, '<strong style="font-weight:600">$1</strong>')
-                .replace(/\*(.+?)\*/g, '<em style="font-style:italic">$1</em>')
-              return <span key={j} dangerouslySetInnerHTML={{ __html: html }} style={{ lineHeight: '1.75', fontSize: '15px' }} />
-            })}
-          </div>
-        )
-      })}
-    </div>
-  )
-}
 
 export default function GuidedPanel() {
   const [phase, setPhase]         = useState('pick')     // pick | loading | lesson | complete
@@ -388,7 +326,7 @@ export default function GuidedPanel() {
               animate={{ opacity:1, y:0 }}
               transition={{ duration:0.35 }}
             >
-              <RichText content={stepContent} />
+              <Markdown content={stepContent} />
             </motion.div>
           )}
 
@@ -404,9 +342,9 @@ export default function GuidedPanel() {
                 <span style={{ fontSize:'18px' }}>🎯</span>
                 <p style={{ fontSize:'13px', fontWeight:600, color:'#5856D6', letterSpacing:'0.04em', textTransform:'uppercase' }}>Check your understanding</p>
               </div>
-              <p style={{ fontSize:'16px', fontWeight:600, color:'#1C1C1E', marginBottom:'16px', lineHeight:1.5 }}>
-                {step.check_question}
-              </p>
+              <div style={{ fontSize:'16px', fontWeight:600, color:'#1C1C1E', marginBottom:'16px', lineHeight:1.5 }}>
+                <Markdown content={step.check_question} />
+              </div>
 
               {/* Answer input */}
               {!gradeResult && (
@@ -447,7 +385,7 @@ export default function GuidedPanel() {
                       {gradeResult.passed ? 'Correct!' : 'Not quite right'}
                     </span>
                   </div>
-                  <p style={{ fontSize:'14px', color:'#3C3C43', lineHeight:1.6 }}>{gradeResult.feedback}</p>
+                  <div style={{ fontSize:'14px', color:'#3C3C43', lineHeight:1.6 }}><Markdown content={gradeResult.feedback} /></div>
 
                   {!gradeResult.passed && (
                     <button

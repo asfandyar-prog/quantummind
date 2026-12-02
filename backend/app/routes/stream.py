@@ -18,6 +18,8 @@ logger = logging.getLogger("quantummind.routes.stream")
 
 router = APIRouter()
 
+EDITOR_CODE_MAX = 8000   # characters; the Practice assistant trims to this
+
 
 class HistoryMessage(BaseModel):
     """One earlier turn the client sends back so the tutor can follow the conversation."""
@@ -32,6 +34,8 @@ class StreamRequest(BaseModel):
     # Omit it and the request gets a fresh thread, never one shared with other callers.
     thread_id:    str                  = Field(default_factory=lambda: f"stream-{uuid.uuid4().hex}")
     week:         int                  = Field(default=0, ge=0, le=13)   # RAG: course week, 0 = all
+    # Practice: the student's current editor contents, shown to the Code workflow.
+    editor_code:  str                  = Field(default="", max_length=EDITOR_CODE_MAX)
 
 
 def sse_event(data: dict) -> str:
@@ -64,6 +68,7 @@ async def stream_response(request: StreamRequest):
                 mode=request.mode,
                 thread_id=request.thread_id,
                 week=request.week,
+                editor_code=request.editor_code,
             ):
                 yield sse_event({"type": "token", "content": token})
                 token_count += 1

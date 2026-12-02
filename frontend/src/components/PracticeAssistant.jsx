@@ -1,8 +1,11 @@
 import { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { API_BASE as BACKEND } from '@/lib/api'
+import Markdown from '@/components/Markdown'
+import useEditorCode from '@/hooks/useEditorCode'
 
 const FONT    = '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+const EDITOR_CODE_MAX = 8000   // must match EDITOR_CODE_MAX in backend/app/routes/stream.py
 
 const SUGGESTIONS = [
   'Explain what this circuit does',
@@ -10,6 +13,34 @@ const SUGGESTIONS = [
   'What is a CNOT gate?',
   "Show me Grover's algorithm",
 ]
+
+// "Insert into editor" under each Python block in an answer. Replaces the
+// editor's contents, asking first unless the editor is empty or already holds it.
+function InsertIntoEditor({ text }) {
+  const [inserted, setInserted] = useState(false)
+  function insert() {
+    const current = useEditorCode.getState().code
+    if (current.trim() && current !== text &&
+        !window.confirm('Replace the code in the editor with this snippet?')) return
+    useEditorCode.getState().setCode(text)
+    setInserted(true)
+    setTimeout(() => setInserted(false), 1800)
+  }
+  return (
+    <button onClick={insert} style={{
+      alignSelf: 'flex-start', fontSize: '11px', fontWeight: 600, fontFamily: FONT,
+      color: inserted ? '#34C759' : '#007AFF',
+      background: inserted ? 'rgba(52,199,89,0.12)' : 'rgba(0,122,255,0.08)',
+      border: 'none', borderRadius: '6px', padding: '4px 10px', cursor: 'pointer',
+    }}>
+      {inserted ? '✓ Inserted' : '↙ Insert into editor'}
+    </button>
+  )
+}
+
+// Module-level so the Markdown component's memo stays stable across renders.
+const pythonInsertAction = ({ text, lang }) =>
+  /^(python|py)$/i.test(lang) && text.trim() ? <InsertIntoEditor text={text} /> : null
 
 function getThreadId() {
   let id = localStorage.getItem('qm_thread_id')
@@ -43,7 +74,11 @@ export default function PracticeAssistant() {
       const res = await fetch(`${BACKEND}/api/stream`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: msg, mode: 'practice', chat_history: [], thread_id: `${getThreadId()}_practice` }),
+        body: JSON.stringify({
+          message: msg, mode: 'practice', chat_history: [], thread_id: `${getThreadId()}_practice`,
+          // What's in the editor right now, so "my code" means something to the assistant.
+          editor_code: useEditorCode.getState().code.slice(0, EDITOR_CODE_MAX),
+        }),
       })
       const reader  = res.body.getReader()
       const decoder = new TextDecoder()
@@ -109,12 +144,16 @@ export default function PracticeAssistant() {
                 {msg.role === 'ai' ? 'AI' : 'You'}
               </span>
               <div style={{
-                maxWidth: '92%', padding: '10px 13px', fontSize: '13px', lineHeight: '1.65', fontFamily: FONT,
+                maxWidth: '92%', minWidth: 0, padding: '10px 13px', fontSize: '13px', lineHeight: '1.65', fontFamily: FONT,
                 color: msg.role === 'ai' ? '#1C1C1E' : '#FFFFFF',
                 background: msg.role === 'ai' ? '#F2F2F7' : 'linear-gradient(135deg, #007AFF, #1A8FFF)',
                 borderRadius: msg.role === 'ai' ? '3px 14px 14px 14px' : '14px 3px 14px 14px',
               }}>
-                {msg.content || <motion.span animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 1.2, repeat: Infinity }}>●●●</motion.span>}
+                {!msg.content
+                  ? <motion.span animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 1.2, repeat: Infinity }}>●●●</motion.span>
+                  : msg.role === 'ai'
+                    ? <Markdown content={msg.content} size="sm" codeAction={pythonInsertAction} />
+                    : <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{msg.content}</div>}
               </div>
             </motion.div>
           ))}
