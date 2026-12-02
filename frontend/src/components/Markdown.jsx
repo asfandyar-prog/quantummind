@@ -1,0 +1,77 @@
+import { Children, cloneElement, isValidElement } from 'react'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
+
+// Renders model output as Markdown. Raw HTML in the text is NOT rendered:
+// react-markdown escapes it unless rehype-raw is added, and it never is here.
+// So an answer containing <img onerror=...> shows up as literal text.
+
+const MONO = 'SF Mono, ui-monospace, Menlo, Consolas, monospace'
+
+const SIZES = {
+  md: { code: '13px', gap: '10px', pad: '16px 20px' },   // chat, lessons
+  sm: { code: '12px', gap: '8px',  pad: '12px 14px' },   // Practice side panel
+}
+
+function components(size) {
+  const s = SIZES[size] ?? SIZES.md
+  return {
+    p:      ({ node, ...p }) => <p style={{ margin: 0 }} {...p} />,
+    strong: ({ node, ...p }) => <strong style={{ fontWeight: 600 }} {...p} />,
+    em:     ({ node, ...p }) => <em style={{ fontStyle: 'italic' }} {...p} />,
+    ul:     ({ node, ...p }) => <ul style={{ margin: 0, paddingLeft: '1.4em', listStyle: 'disc' }} {...p} />,
+    ol:     ({ node, ...p }) => <ol style={{ margin: 0, paddingLeft: '1.5em', listStyle: 'decimal' }} {...p} />,
+    li:     ({ node, ...p }) => <li style={{ margin: '2px 0' }} {...p} />,
+    h1:     ({ node, ...p }) => <p style={{ margin: 0, fontWeight: 700, fontSize: '1.15em' }} {...p} />,
+    h2:     ({ node, ...p }) => <p style={{ margin: 0, fontWeight: 700, fontSize: '1.08em' }} {...p} />,
+    h3:     ({ node, ...p }) => <p style={{ margin: 0, fontWeight: 600 }} {...p} />,
+    h4:     ({ node, ...p }) => <p style={{ margin: 0, fontWeight: 600 }} {...p} />,
+    blockquote: ({ node, ...p }) => (
+      <blockquote style={{ margin: 0, paddingLeft: '12px', borderLeft: '3px solid rgba(0,0,0,0.12)', opacity: 0.85 }} {...p} />
+    ),
+    a: ({ node, ...p }) => (
+      <a style={{ color: '#007AFF', textDecoration: 'underline' }} target="_blank" rel="noopener noreferrer" {...p} />
+    ),
+    hr: () => <hr style={{ border: 'none', borderTop: '1px solid rgba(0,0,0,0.1)', margin: '4px 0' }} />,
+    table: ({ node, ...p }) => (
+      <div style={{ overflowX: 'auto' }}>
+        <table style={{ borderCollapse: 'collapse', fontSize: '0.92em' }} {...p} />
+      </div>
+    ),
+    th: ({ node, ...p }) => <th style={{ border: '1px solid rgba(0,0,0,0.12)', padding: '4px 8px', textAlign: 'left', fontWeight: 600 }} {...p} />,
+    td: ({ node, ...p }) => <td style={{ border: '1px solid rgba(0,0,0,0.12)', padding: '4px 8px' }} {...p} />,
+
+    // Fenced code: a dark monospace box that scrolls sideways instead of wrapping.
+    // The <code> inside is told it's a block so it doesn't get inline styling.
+    pre: ({ node, children }) => (
+      <pre style={{
+        background: '#1A1A2E', color: '#CDD6F4', fontFamily: MONO, fontSize: s.code,
+        lineHeight: 1.7, padding: s.pad, borderRadius: '12px', overflowX: 'auto',
+        margin: 0, maxWidth: '100%', whiteSpace: 'pre',
+      }}>
+        {Children.map(children, c => (isValidElement(c) ? cloneElement(c, { block: true }) : c))}
+      </pre>
+    ),
+    code: ({ node, block, className, ...p }) => block
+      ? <code className={className} style={{ fontFamily: 'inherit' }} {...p} />
+      : <code style={{
+          fontFamily: MONO, fontSize: '0.88em', background: 'rgba(0,0,0,0.07)',
+          padding: '1px 5px', borderRadius: '4px', overflowWrap: 'anywhere',
+        }} {...p} />,
+  }
+}
+
+const MEMO = {}
+
+export default function Markdown({ content, size = 'md' }) {
+  if (!content) return null
+  const comps = MEMO[size] ?? (MEMO[size] = components(size))
+  const gap = (SIZES[size] ?? SIZES.md).gap
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap, minWidth: 0 }}>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} components={comps}>
+        {content}
+      </ReactMarkdown>
+    </div>
+  )
+}
