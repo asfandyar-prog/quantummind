@@ -2,8 +2,10 @@ import { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { API_BASE as BACKEND } from '@/lib/api'
 import Markdown from '@/components/Markdown'
+import useEditorCode from '@/hooks/useEditorCode'
 
 const FONT    = '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+const EDITOR_CODE_MAX = 8000   // must match EDITOR_CODE_MAX in backend/app/routes/stream.py
 
 const SUGGESTIONS = [
   'Explain what this circuit does',
@@ -44,7 +46,11 @@ export default function PracticeAssistant() {
       const res = await fetch(`${BACKEND}/api/stream`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: msg, mode: 'practice', chat_history: [], thread_id: `${getThreadId()}_practice` }),
+        body: JSON.stringify({
+          message: msg, mode: 'practice', chat_history: [], thread_id: `${getThreadId()}_practice`,
+          // What's in the editor right now, so "my code" means something to the assistant.
+          editor_code: useEditorCode.getState().code.slice(0, EDITOR_CODE_MAX),
+        }),
       })
       const reader  = res.body.getReader()
       const decoder = new TextDecoder()

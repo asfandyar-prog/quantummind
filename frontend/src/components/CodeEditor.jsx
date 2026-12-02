@@ -2,32 +2,16 @@ import { useState, useRef } from 'react'
 import Editor from '@monaco-editor/react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { API_BASE as BACKEND } from '@/lib/api'
+import useEditorCode from '@/hooks/useEditorCode'
 
 const FONT    = '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
 const MONO    = 'SF Mono, ui-monospace, Menlo, Consolas, monospace'
 
-const STARTER_CODE = `# QuantumMind — Practice Mode
-# Write your Qiskit code and press Run ▶
-
-from qiskit import QuantumCircuit
-from qiskit_aer import AerSimulator
-
-# Create a Bell State
-qc = QuantumCircuit(2, 2)
-qc.h(0)        # Hadamard on qubit 0
-qc.cx(0, 1)    # CNOT: qubit 0 controls qubit 1
-qc.measure([0, 1], [0, 1])
-
-# Run on simulator
-sim = AerSimulator()
-job = sim.run(qc, shots=1024)
-counts = job.result().get_counts()
-print(counts)
-`
 
 export default function CodeEditor() {
   const [theme, setTheme]         = useState('vs-dark')
-  const [code, setCode]           = useState(STARTER_CODE)
+  const code    = useEditorCode(s => s.code)      // shared with the Practice assistant
+  const setCode = useEditorCode(s => s.setCode)
   const [output, setOutput]       = useState(null)  // { success, output, error, circuit_image, execution_time }
   const [isRunning, setIsRunning] = useState(false)
   const [fontSize, setFontSize]   = useState(14)
