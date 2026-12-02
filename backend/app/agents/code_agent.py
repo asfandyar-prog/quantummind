@@ -271,9 +271,37 @@ DEPRECATED_PATTERNS = [
     ("execute(qc, sim).result()",                     "sim.run(qc, shots=1024).result()"),
 ]
 
+# qc.mcx(..., mode='noancilla'): the mode argument is deprecated since Qiskit 2.1,
+# and 'noancilla' is what mcx does without it, so dropping it changes nothing.
+_MCX_CALL = re.compile(r"\.mcx\(")
+_NOANCILLA_ARG = re.compile(r"""\s*,\s*mode\s*=\s*(['"])noancilla\1\s*(?=,|$)""")
+
+
+def _drop_mcx_noancilla(code: str) -> str:
+    """Remove mode='noancilla' from every .mcx(...) call, finding each call's
+    closing parenthesis by depth so nested calls in the arguments are fine."""
+    out, pos = [], 0
+    for m in _MCX_CALL.finditer(code):
+        if m.start() < pos:
+            continue
+        start = m.end()                     # just after "("
+        depth, end = 1, start
+        while end < len(code) and depth:
+            depth += {"(": 1, ")": -1}.get(code[end], 0)
+            end += 1
+        if depth:                           # unbalanced: leave the rest as is
+            break
+        args = code[start:end - 1]
+        out.append(code[pos:start] + _NOANCILLA_ARG.sub("", args) + ")")
+        pos = end
+    out.append(code[pos:])
+    return "".join(out)
+
+
 def fix_deprecated(code: str) -> str:
     for old, new in DEPRECATED_PATTERNS:
         code = code.replace(old, new)
+    code = _drop_mcx_noancilla(code)
     if "AerSimulator()" in code and "from qiskit_aer import AerSimulator" not in code:
         code = "from qiskit_aer import AerSimulator\n" + code
     return code
