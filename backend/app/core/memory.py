@@ -46,6 +46,10 @@ async def init_checkpointer() -> AsyncPostgresSaver:
     _pool = AsyncConnectionPool(
         conninfo=_conninfo(),
         open=False,
+        # Neon closes idle connections; test each one before handing it out,
+        # and retire idle ones before Neon kills them.
+        check=AsyncConnectionPool.check_connection,
+        max_idle=120,
         # langgraph's required connection settings for the Postgres saver.
         kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
     )
