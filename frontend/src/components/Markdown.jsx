@@ -1,4 +1,4 @@
-import { Children, cloneElement, isValidElement } from 'react'
+import { Children, cloneElement, isValidElement, useMemo } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
@@ -13,7 +13,16 @@ const SIZES = {
   sm: { code: '12px', gap: '8px',  pad: '12px 14px' },   // Practice side panel
 }
 
-function components(size) {
+// The text and language of the <code> inside a fenced block.
+function fencedCode(children) {
+  const child = Children.toArray(children).find(isValidElement)
+  if (!child) return { text: '', lang: '' }
+  const raw = Children.toArray(child.props.children).join('')
+  const lang = /language-([\w-]+)/.exec(child.props.className || '')?.[1] ?? ''
+  return { text: raw.replace(/\n$/, ''), lang }
+}
+
+function components(size, codeAction) {
   const s = SIZES[size] ?? SIZES.md
   return {
     p:      ({ node, ...p }) => <p style={{ margin: 0 }} {...p} />,
@@ -43,15 +52,25 @@ function components(size) {
 
     // Fenced code: a dark monospace box that scrolls sideways instead of wrapping.
     // The <code> inside is told it's a block so it doesn't get inline styling.
-    pre: ({ node, children }) => (
-      <pre style={{
-        background: '#1A1A2E', color: '#CDD6F4', fontFamily: MONO, fontSize: s.code,
-        lineHeight: 1.7, padding: s.pad, borderRadius: '12px', overflowX: 'auto',
-        margin: 0, maxWidth: '100%', whiteSpace: 'pre',
-      }}>
-        {Children.map(children, c => (isValidElement(c) ? cloneElement(c, { block: true }) : c))}
-      </pre>
-    ),
+    pre: ({ node, children }) => {
+      const box = (
+        <pre style={{
+          background: '#1A1A2E', color: '#CDD6F4', fontFamily: MONO, fontSize: s.code,
+          lineHeight: 1.7, padding: s.pad, borderRadius: '12px', overflowX: 'auto',
+          margin: 0, maxWidth: '100%', whiteSpace: 'pre',
+        }}>
+          {Children.map(children, c => (isValidElement(c) ? cloneElement(c, { block: true }) : c))}
+        </pre>
+      )
+      const action = codeAction?.(fencedCode(children))
+      if (!action) return box
+      return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', minWidth: 0 }}>
+          {box}
+          {action}
+        </div>
+      )
+    },
     code: ({ node, block, className, ...p }) => block
       ? <code className={className} style={{ fontFamily: 'inherit' }} {...p} />
       : <code style={{
@@ -61,11 +80,11 @@ function components(size) {
   }
 }
 
-const MEMO = {}
-
-export default function Markdown({ content, size = 'md' }) {
+// codeAction, optional: ({ text, lang }) => a React node shown under that
+// fenced code block, or null for none.
+export default function Markdown({ content, size = 'md', codeAction }) {
+  const comps = useMemo(() => components(size, codeAction), [size, codeAction])
   if (!content) return null
-  const comps = MEMO[size] ?? (MEMO[size] = components(size))
   const gap = (SIZES[size] ?? SIZES.md).gap
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap, minWidth: 0 }}>

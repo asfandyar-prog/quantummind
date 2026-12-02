@@ -33,4 +33,19 @@ describe('Markdown', () => {
     expect(html).toMatch(/<ul[^>]*>\s*<li/)
     expect(html).toMatch(/<pre style="[^"]*overflow-x:auto[^"]*"><code class="language-python"[^>]*>qc\.cx\(0, 1\)/)
   })
+
+  it('calls codeAction with each fenced block and shows what it returns', () => {
+    const seen = []
+    const action = ({ text, lang }) => {
+      seen.push({ text, lang })
+      return lang === 'python' ? <button>insert</button> : null
+    }
+    const md = "Try:\n\n```python\nqc.h(0)\nqc.cx(0, 1)\n```\n\n**Output:**\n\n```\n{'00': 512}\n```"
+    const html = renderToStaticMarkup(<Markdown content={md} codeAction={action} />)
+    expect(seen).toEqual([
+      { text: 'qc.h(0)\nqc.cx(0, 1)', lang: 'python' },
+      { text: "{'00': 512}", lang: '' },
+    ])
+    expect(html.match(/<button>insert<\/button>/g)).toHaveLength(1)   // only under the Python block
+  })
 })

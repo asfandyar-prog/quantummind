@@ -14,6 +14,34 @@ const SUGGESTIONS = [
   "Show me Grover's algorithm",
 ]
 
+// "Insert into editor" under each Python block in an answer. Replaces the
+// editor's contents, asking first unless the editor is empty or already holds it.
+function InsertIntoEditor({ text }) {
+  const [inserted, setInserted] = useState(false)
+  function insert() {
+    const current = useEditorCode.getState().code
+    if (current.trim() && current !== text &&
+        !window.confirm('Replace the code in the editor with this snippet?')) return
+    useEditorCode.getState().setCode(text)
+    setInserted(true)
+    setTimeout(() => setInserted(false), 1800)
+  }
+  return (
+    <button onClick={insert} style={{
+      alignSelf: 'flex-start', fontSize: '11px', fontWeight: 600, fontFamily: FONT,
+      color: inserted ? '#34C759' : '#007AFF',
+      background: inserted ? 'rgba(52,199,89,0.12)' : 'rgba(0,122,255,0.08)',
+      border: 'none', borderRadius: '6px', padding: '4px 10px', cursor: 'pointer',
+    }}>
+      {inserted ? '✓ Inserted' : '↙ Insert into editor'}
+    </button>
+  )
+}
+
+// Module-level so the Markdown component's memo stays stable across renders.
+const pythonInsertAction = ({ text, lang }) =>
+  /^(python|py)$/i.test(lang) && text.trim() ? <InsertIntoEditor text={text} /> : null
+
 function getThreadId() {
   let id = localStorage.getItem('qm_thread_id')
   if (!id) { id = 'thread_' + Date.now() + '_' + Math.random().toString(36).slice(2); localStorage.setItem('qm_thread_id', id) }
@@ -124,7 +152,7 @@ export default function PracticeAssistant() {
                 {!msg.content
                   ? <motion.span animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 1.2, repeat: Infinity }}>●●●</motion.span>
                   : msg.role === 'ai'
-                    ? <Markdown content={msg.content} size="sm" />
+                    ? <Markdown content={msg.content} size="sm" codeAction={pythonInsertAction} />
                     : <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{msg.content}</div>}
               </div>
             </motion.div>
